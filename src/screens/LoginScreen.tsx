@@ -686,11 +686,10 @@ const LoginScreen = () => {
                 R
               </span>
             </div>
-            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-secondary rounded-sm" />
           </div>
           <div className="flex flex-col leading-tight">
-            <span className="font-black text-sm tracking-widest text-secondary">
-              RUFAAD <span className="text-primary">Trading</span>
+            <span className="font-black text-sm tracking-widest">
+              RUFAAD 
             </span>
             <span
               className="text-[11px] text-gray-500 tracking-wide"
