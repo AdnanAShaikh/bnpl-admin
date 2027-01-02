@@ -33,15 +33,25 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 // ─── Column Definitions ───────────────────────────────────────────────────────
-const COLUMNS: ColumnDef<FlatMerchant>[] = [
+const makeColumns = (
+  navigate: (to: string) => void,
+  canView: boolean,
+): ColumnDef<FlatMerchant>[] => [
   {
     key: "companyRegistrationNo",
     label: "Company Registration No.",
-    render: (value) => (
-      <span className="text-blue-600 font-medium cursor-pointer hover:underline">
-        {String(value)}
-      </span>
-    ),
+    render: (value, row) =>
+      canView ? (
+        <button
+          type="button"
+          onClick={() => navigate(`/admin/merchant/${row.id}`)}
+          className="font-medium text-blue-600 underline cursor-pointer hover:text-blue-700"
+        >
+          {String(value)}
+        </button>
+      ) : (
+        <span className="font-medium text-[#1a2a4a]">{String(value)}</span>
+      ),
   },
   { key: "name", label: "Merchant Name" },
   { key: "email", label: "Merchant Email" },
@@ -114,6 +124,8 @@ const MerchantsListingScreen = () => {
   useEffect(() => {
     dispatch(fetchAllMerchants());
   }, [dispatch]);
+
+  const COLUMNS = makeColumns(navigate, canView);
 
   // Flatten + filter by tab
   const flatMerchants = merchants.map(flattenMerchant);

@@ -32,15 +32,49 @@ const STATUS_STYLES: Record<string, string> = {
   DEFAULTED:      "bg-red-700",
 };
 
-const REVIEW_STATUS_OPTIONS = [
-  { value: "UNDER_REVIEW", label: "Under Review" },
-  { value: "APPROVED",     label: "Approved"     },
-  { value: "ACTIVE",       label: "Active"       },
-  { value: "COMPLETED",    label: "Completed"    },
-  { value: "REJECTED",     label: "Rejected"     },
-  { value: "CANCELLED",    label: "Cancelled"    },
-  { value: "DEFAULTED",    label: "Defaulted"    },
-];
+const STATUS_LABELS: Record<string, string> = {
+  PENDING_REVIEW: "Pending Review",
+  UNDER_REVIEW:   "Under Review",
+  APPROVED:       "Approved",
+  ACTIVE:         "Active",
+  COMPLETED:      "Completed",
+  REJECTED:       "Rejected",
+  CANCELLED:      "Cancelled",
+  DEFAULTED:      "Defaulted",
+};
+
+// Mirror of the server's order status state machine
+// (bnpl-server/src/controllers/orderController.js → ALLOWED_TRANSITIONS).
+// Keep these in sync: the server rejects any transition not listed here.
+const ALLOWED_TRANSITIONS: Record<string, string[]> = {
+  PENDING_REVIEW: ["UNDER_REVIEW", "REJECTED", "CANCELLED"],
+  UNDER_REVIEW:   ["APPROVED", "REJECTED", "PENDING_REVIEW"],
+  APPROVED:       ["ACTIVE", "REJECTED"],
+  ACTIVE:         ["COMPLETED", "DEFAULTED"],
+  COMPLETED:      [],
+  REJECTED:       [],
+  CANCELLED:      [],
+  DEFAULTED:      [],
+};
+
+// Legal next-state options for the status dropdown. The current status is kept
+// as a (disabled-feeling) "current" entry so the select has a value to show;
+// only reachable states are offered beyond it.
+const statusOptions = (order: any) => {
+  const current: string = order?.status;
+  const targets = (ALLOWED_TRANSITIONS[current] ?? []).filter((to) => {
+    // Disbursement (ACTIVE) must not bypass the merchant's fulfillment response.
+    if (current === "APPROVED" && to === "ACTIVE" && !order?.merchantConfirmed) {
+      return false;
+    }
+    return true;
+  });
+
+  return [
+    { value: current, label: `${STATUS_LABELS[current] ?? current} (current)` },
+    ...targets.map((to) => ({ value: to, label: STATUS_LABELS[to] ?? to })),
+  ];
+};
 const prettyStatus = (s: string) => s.replace(/_/g, " ");
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -84,7 +118,7 @@ const DetailsTab = ({ order, canReview, onStatusChange, statusSaving }: any) => 
                 name="status"
                 value={order.status}
                 onChange={onStatusChange}
-                options={REVIEW_STATUS_OPTIONS}
+                options={statusOptions(order)}
             />
             {statusSaving && <p className="text-[11px] text-gray-400 pl-1">Updating…</p>}
             </div>

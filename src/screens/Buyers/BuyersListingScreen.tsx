@@ -34,15 +34,25 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 // ─── Column Definitions ───────────────────────────────────────────────────────
-const COLUMNS: ColumnDef<FlatBuyer>[] = [
+const makeColumns = (
+  navigate: (to: string) => void,
+  canView: boolean,
+): ColumnDef<FlatBuyer>[] => [
   {
     key: "companyRegistrationNo",
     label: "Company Registration No.",
-    render: (value) => (
-      <span className="text-blue-600 font-medium cursor-pointer hover:underline">
-        {String(value)}
-      </span>
-    ),
+    render: (value, row) =>
+      canView ? (
+        <button
+          type="button"
+          onClick={() => navigate(`/admin/buyer/${row.id}`)}
+          className="font-medium text-blue-600 underline cursor-pointer hover:text-blue-700"
+        >
+          {String(value)}
+        </button>
+      ) : (
+        <span className="font-medium text-[#1a2a4a]">{String(value)}</span>
+      ),
   },
   { key: "name", label: "Buyer Name" },
   { key: "email", label: "Email" },
@@ -113,6 +123,8 @@ const BuyersListingScreen = () => {
   useEffect(() => {
     dispatch(fetchAllBuyers());
   }, [dispatch]);
+
+  const COLUMNS = makeColumns(navigate, canView);
 
   // Flatten + filter by tab
   const flatBuyers = buyers.map(flattenBuyer);

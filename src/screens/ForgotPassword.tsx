@@ -13,7 +13,10 @@ const ForgotPassword = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
-  const [timeLeft, setTimeLeft] = useState(15 * 60);
+  // Absolute expiry (ms) from the reset token, so the countdown is accurate
+  // and survives a page refresh instead of restarting from the full window.
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState(7 * 60);
 
   useEffect(() => {
     const checkResetAccess = async () => {
@@ -22,6 +25,16 @@ const ForgotPassword = () => {
 
         if (!res.ok) {
           navigate("/");
+          return;
+        }
+
+        const data = await res.json();
+
+        if (data?.expiresAt) {
+          setExpiresAt(data.expiresAt);
+          setTimeLeft(
+            Math.max(0, Math.round((data.expiresAt - Date.now()) / 1000)),
+          );
         }
       } catch {
         navigate("/");
@@ -32,23 +45,51 @@ const ForgotPassword = () => {
   }, [navigate]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
+    if (expiresAt == null) return;
 
-          toast.error("Reset password session expired");
+    const tick = () => {
+      const remaining = Math.max(
+        0,
+        Math.round((expiresAt - Date.now()) / 1000),
+      );
 
-          navigate("/");
+      setTimeLeft(remaining);
 
-          return 0;
-        }
+      if (remaining <= 0) {
+        toast.error("Reset password session expired");
 
-        return prev - 1;
-      });
-    }, 1000);
+        navigate("/");
+      }
+    };
+
+    tick();
+
+    const timer = setInterval(tick, 1000);
 
     return () => clearInterval(timer);
+  }, [expiresAt, navigate]);
+
+  // Warn before the browser back button leaves this page: going back
+  // discards the reset session and a fresh OTP must be verified again.
+  useEffect(() => {
+    window.history.pushState(null, "", window.location.href);
+
+    const handlePopState = () => {
+      const leave = window.confirm(
+        "If you go back you'll need to request a new OTP and verify it again. Leave this page?",
+      );
+
+      if (leave) {
+        navigate("/");
+      } else {
+        // Cancel the back navigation by re-trapping the history entry.
+        window.history.pushState(null, "", window.location.href);
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
+    return () => window.removeEventListener("popstate", handlePopState);
   }, [navigate]);
 
   const formatTime = (seconds: number) => {
@@ -107,11 +148,10 @@ const ForgotPassword = () => {
                 R
               </span>
             </div>
-            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-secondary rounded-sm" />
           </div>
           <div className="flex flex-col leading-tight">
-            <span className="font-black text-sm tracking-widest text-secondary">
-              RUFAAD <span className="text-primary">Trading</span>
+            <span className="font-black text-sm tracking-widest">
+              RUFAAD 
             </span>
             <span
               className="text-[11px] text-gray-500 tracking-wide"

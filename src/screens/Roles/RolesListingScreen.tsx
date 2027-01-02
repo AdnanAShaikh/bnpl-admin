@@ -27,8 +27,26 @@ const flattenRole = (role: AccessRole) => ({
 type FlatRole = ReturnType<typeof flattenRole>;
 
 // ─── Columns ──────────────────────────────────────────────────────────────────
-const COLUMNS: ColumnDef<FlatRole>[] = [
-  { key: "roleName", label: "Role Name" },
+const makeColumns = (
+  navigate: (to: string) => void,
+  canEdit: boolean,
+): ColumnDef<FlatRole>[] => [
+  {
+    key: "roleName",
+    label: "Role Name",
+    render: (v, row) =>
+      canEdit ? (
+        <button
+          type="button"
+          onClick={() => navigate(`/admin/role/edit/${row.id}`)}
+          className="font-semibold text-blue-600 underline cursor-pointer hover:text-blue-700"
+        >
+          {String(v)}
+        </button>
+      ) : (
+        <span>{String(v)}</span>
+      ),
+  },
   { key: "userCount", label: "Assigned Users" },
   { key: "lastModified", label: "Last Modified" },
   {
@@ -117,6 +135,7 @@ const RolesListingScreen = () => {
   ].filter(Boolean) as RowAction<FlatRole>[];
 
   const flatRoles = roles.map(flattenRole);
+  const COLUMNS = makeColumns(navigate, canEdit);
 
   if (loading)
     return (
