@@ -33,8 +33,26 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 // ─── Column Definitions ───────────────────────────────────────────────────────
-const COLUMNS: ColumnDef<FlatUser>[] = [
-  { key: "staffId", label: "Staff ID" },
+const makeColumns = (
+  navigate: (to: string) => void,
+  canEdit: boolean,
+): ColumnDef<FlatUser>[] => [
+  {
+    key: "staffId",
+    label: "Staff ID",
+    render: (v, row) =>
+      canEdit ? (
+        <button
+          type="button"
+          onClick={() => navigate(`/admin/user/edit/${row.id}`)}
+          className="font-semibold text-blue-600 underline cursor-pointer hover:text-blue-700"
+        >
+          {String(v)}
+        </button>
+      ) : (
+        <span>{String(v)}</span>
+      ),
+  },
   { key: "name", label: "Name" },
   { key: "email", label: "Email" },
   { key: "department", label: "Department" },
@@ -73,6 +91,7 @@ const UsersListingScreen = () => {
   }, [dispatch]);
 
   const flatUsers = users.map(flattenUser);
+  const COLUMNS = makeColumns(navigate, canEdit);
 
   // ─── Row Actions ────────────────────────────────────────────────────────────
   const ROW_ACTIONS: RowAction<FlatUser>[] = [

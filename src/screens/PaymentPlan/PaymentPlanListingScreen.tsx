@@ -33,8 +33,26 @@ const flattenPlan = (plan: PaymentPlan) => ({
 type FlatPlan = ReturnType<typeof flattenPlan>;
 
 // ─── Columns ──────────────────────────────────────────────────────────────────
-const COLUMNS: ColumnDef<FlatPlan>[] = [
-  { key: "planName",        label: "Plan Name"        },
+const makeColumns = (
+  navigate: (to: string) => void,
+  canView: boolean,
+): ColumnDef<FlatPlan>[] => [
+  {
+    key: "planName",
+    label: "Plan Name",
+    render: (v, row) =>
+      canView ? (
+        <button
+          type="button"
+          onClick={() => navigate(`/admin/payment-plan/view/${row.id}`)}
+          className="font-semibold text-blue-600 underline cursor-pointer hover:text-blue-700"
+        >
+          {String(v)}
+        </button>
+      ) : (
+        <span>{String(v)}</span>
+      ),
+  },
   { key: "minimumAmount",   label: "Min Amount"       },
   { key: "maximumAmount",   label: "Max Amount"       },
   { key: "profitRate",      label: "Profit Rate"      },
@@ -117,6 +135,7 @@ const PaymentPlanListingScreen = () => {
     },
   ]?.filter(Boolean) as RowAction<FlatPlan>[];
 
+  const COLUMNS = makeColumns(navigate, canView);
   const flatPlans = paymentPlans.map(flattenPlan);
 
   if (loading) return (
